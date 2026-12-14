@@ -1,0 +1,158 @@
+#include <iostream>
+#include <string>
+#include <ctime>
+#include <iomanip>
+using namespace std;
+
+const int RR=80, T=8, U=0, M=11+(RR%5), V=7, INF=1000000000;
+
+void banner(){
+ time_t now=time(0); tm *t=localtime(&now);
+ cout<<"\n============================================\nDATA STRUCTURES AND ALGORITHMS\nASSIGNMENT 4\nStudent Name : Ayesha Atiq\nRoll Number  : F24-0680\nSection      : A\nDate         : "<<1900+t->tm_year<<"-"<<1+t->tm_mon<<"-"<<t->tm_mday
+ <<"\nTime         : "<<t->tm_hour<<":"<<t->tm_min<<":"<<t->tm_sec
+ <<"\n============================================\nRR=80, T=8, U=0 | Hash size="<<M
+ <<"\nGraph start=3 | Destination=6\n";
+}
+
+// Separate chaining hash table
+struct HNode{string key; HNode*next; HNode(string s):key(s),next(NULL){}};
+class Chaining{
+ HNode* a[M];
+ int hash(const string&s){int z=0;for(char c:s)z+=(unsigned char)c;return(z+RR)%M;}
+public:
+ Chaining(){for(int i=0;i<M;i++)a[i]=NULL;}
+ void insert(string s){int k=hash(s);HNode*n=new HNode(s);if(!a[k])a[k]=n;else{HNode*p=a[k];while(p->next)p=p->next;p->next=n;cout<<"Collision at "<<k<<"\n";}cout<<"Inserted at index "<<k<<": "<<s<<"\n";}
+ bool search(string s){int k=hash(s);for(HNode*p=a[k];p;p=p->next)if(p->key==s)return true;return false;}
+ bool erase(string s){int k=hash(s);HNode*p=a[k],*q=NULL;while(p){if(p->key==s){if(q)q->next=p->next;else a[k]=p->next;delete p;return true;}q=p;p=p->next;}return false;}
+ void display(){for(int i=0;i<M;i++){cout<<i<<": ";for(HNode*p=a[i];p;p=p->next)cout<<"["<<p->key<<"] -> ";cout<<"NULL\n";}}
+ ~Chaining(){for(int i=0;i<M;i++)while(a[i]){HNode*p=a[i];a[i]=p->next;delete p;}}
+};
+
+// Linear probing hash table
+class LinearHash{
+ string a[M];bool used[M];int collisions;
+ int hash(const string&s){int z=0;for(char c:s)z+=(unsigned char)c;return(z+RR)%M;}
+public:
+ LinearHash():collisions(0){for(int i=0;i<M;i++)used[i]=false;}
+ void insert(string s){int h=hash(s);for(int j=0;j<M;j++){int k=(h+j)%M;if(!used[k]){a[k]=s;used[k]=true;cout<<s<<" -> slot "<<k<<"\n";return;}collisions++;cout<<"Collision at slot "<<k<<", probing next\n";}cout<<"Table full\n";}
+ void display(){for(int i=0;i<M;i++)cout<<i<<": "<<(used[i]?a[i]:"<EMPTY>")<<"\n";cout<<"Insertion collisions: "<<collisions<<"\n";}
+};
+
+// Binary search tree
+struct TNode{int x;TNode*l,*r;TNode(int v):x(v),l(NULL),r(NULL){}};
+class BST{
+ TNode*root;
+ TNode*ins(TNode*p,int x){if(!p)return new TNode(x);if(x<p->x)p->l=ins(p->l,x);else if(x>p->x)p->r=ins(p->r,x);return p;}
+ bool find(TNode*p,int x){if(!p)return false;if(p->x==x)return true;return x<p->x?find(p->l,x):find(p->r,x);}
+ void in(TNode*p){if(p){in(p->l);cout<<p->x<<" ";in(p->r);}}
+ void pre(TNode*p){if(p){cout<<p->x<<" ";pre(p->l);pre(p->r);}}
+ void post(TNode*p){if(p){post(p->l);post(p->r);cout<<p->x<<" ";}}
+ int ht(TNode*p){if(!p)return -1;int a=ht(p->l),b=ht(p->r);return 1+(a>b?a:b);}
+ int mn(TNode*p){while(p->l)p=p->l;return p->x;}
+ int mx(TNode*p){while(p->r)p=p->r;return p->x;}
+ TNode*del(TNode*p,int x){if(!p)return NULL;if(x<p->x)p->l=del(p->l,x);else if(x>p->x)p->r=del(p->r,x);else{if(!p->l){TNode*q=p->r;delete p;return q;}if(!p->r){TNode*q=p->l;delete p;return q;}p->x=mn(p->r);p->r=del(p->r,p->x);}return p;}
+ void show(TNode*p,int sp){if(!p)return;show(p->r,sp+5);for(int i=0;i<sp;i++)cout<<" ";cout<<p->x<<"\n";show(p->l,sp+5);}
+ void clear(TNode*p){if(p){clear(p->l);clear(p->r);delete p;}}
+public:
+ BST():root(NULL){} void insert(int x){root=ins(root,x);}bool search(int x){return find(root,x);}
+ void traversals(){cout<<"Inorder: ";in(root);cout<<"\nPreorder: ";pre(root);cout<<"\nPostorder: ";post(root);cout<<"\n";}
+ void display(){cout<<"BST (right subtree above):\n";show(root,0);}
+ void stats(){cout<<"Height in edges: "<<ht(root)<<"\nMin: "<<mn(root)<<"\nMax: "<<mx(root)<<"\n";}
+ void remove(int x){root=del(root,x);}~BST(){clear(root);}
+};
+
+// Weighted graph using linked adjacency lists
+struct Edge{int v,w;Edge*next;Edge(int a,int b):v(a),w(b),next(NULL){}};
+class Graph{
+ Edge*head[V];string name[V];
+ void order(int a[],int n){for(int i=0;i<n;i++)for(int j=i+1;j<n;j++)if(name[a[j]]<name[a[i]]){int t=a[i];a[i]=a[j];a[j]=t;}}
+ void dfsRec(int u,bool vis[]){vis[u]=true;cout<<u<<"("<<name[u]<<") ";int a[V],n=0;for(Edge*p=head[u];p;p=p->next)a[n++]=p->v;order(a,n);for(int i=0;i<n;i++)if(!vis[a[i]])dfsRec(a[i],vis);}
+public:
+ Graph(){for(int i=0;i<V;i++)head[i]=NULL;}
+ void setName(int i,string s){name[i]=s;}string getName(int i){return name[i];}
+ void add(int u,int v,int w){Edge*p=new Edge(v,w);p->next=head[u];head[u]=p;Edge*q=new Edge(u,w);q->next=head[v];head[v]=q;}
+ Edge*edges(int u){return head[u];}
+ void display(){cout<<"\nLOCATIONS AND ADJACENCY LIST\n";for(int i=0;i<V;i++){cout<<i<<" "<<name[i]<<": ";for(Edge*p=head[i];p;p=p->next)cout<<p->v<<"("<<p->w<<"km) -> ";cout<<"NULL\n";}}
+ void bfs(int s){bool vis[V]={false};int q[50],f=0,r=0;q[r++]=s;vis[s]=true;cout<<"BFS: ";while(f<r){int u=q[f++];cout<<u<<"("<<name[u]<<") ";int a[V],n=0;for(Edge*p=head[u];p;p=p->next)a[n++]=p->v;order(a,n);for(int i=0;i<n;i++)if(!vis[a[i]]){vis[a[i]]=true;q[r++]=a[i];}}cout<<"\n";}
+ void dfs(int s){bool vis[V]={false};cout<<"DFS: ";dfsRec(s,vis);cout<<"\n";}
+ ~Graph(){for(int i=0;i<V;i++)while(head[i]){Edge*p=head[i];head[i]=p->next;delete p;}}
+};
+
+// Own array-based binary min-heap
+struct Item{int d,v;};
+class MinHeap{
+ Item a[500];int n;
+ bool less(Item x,Item y){return x.d<y.d||(x.d==y.d&&x.v<y.v);}
+ void sw(int i,int j){Item t=a[i];a[i]=a[j];a[j]=t;}
+ void up(int i){while(i){int p=(i-1)/2;if(!less(a[i],a[p]))break;sw(i,p);i=p;}}
+ void down(int i){while(true){int l=2*i+1,r=l+1,s=i;if(l<n&&less(a[l],a[s]))s=l;if(r<n&&less(a[r],a[s]))s=r;if(s==i)break;sw(i,s);i=s;}}
+public:
+ MinHeap():n(0){}bool empty(){return n==0;}
+ void show(){cout<<"[ ";for(int i=0;i<n;i++)cout<<"("<<a[i].d<<","<<a[i].v<<") ";cout<<"]\n";}
+ void insert(int d,int v){a[n]={d,v};up(n++);}
+ Item pop(){Item z=a[0];a[0]=a[--n];if(n)down(0);return z;}
+};
+void dijkstra(Graph&g,int s,int dest){
+ int d[V],par[V];bool done[V]={false};for(int i=0;i<V;i++){d[i]=INF;par[i]=-1;}
+ MinHeap h;d[s]=0;h.insert(0,s);int shown=0;
+ cout<<"\nDIJKSTRA HEAP EVIDENCE (first five successful operations)\n";
+ cout<<"insert(0,"<<s<<"): ";h.show();shown++;
+ while(!h.empty()){
+  Item z=h.pop();if(shown<5){cout<<"extractMin(): ";h.show();shown++;}
+  int u=z.v;if(z.d>d[u]||done[u])continue;done[u]=true;
+  for(Edge*p=g.edges(u);p;p=p->next){int v=p->v;if(!done[v]&&d[u]+p->w<d[v]){d[v]=d[u]+p->w;par[v]=u;h.insert(d[v],v);if(shown<5){cout<<"insert("<<d[v]<<","<<v<<"): ";h.show();shown++;}}}
+ }
+ cout<<"\nShortest distances from "<<s<<":\n";for(int i=0;i<V;i++)cout<<i<<" ("<<g.getName(i)<<"): "<<(d[i]==INF?-1:d[i])<<" km\n";
+ cout<<"Path to "<<dest<<": ";if(d[dest]==INF){cout<<"unreachable\n";return;}
+ int path[V],n=0;for(int x=dest;x!=-1&&n<V;x=par[x])path[n++]=x;
+ for(int i=n-1;i>=0;i--)cout<<path[i]<<(i?" -> ":"");
+ cout<<"\nTotal distance: "<<d[dest]<<" km\n";
+}
+
+// Kahn's algorithm with our own array queue
+void topo(bool cycle){
+ const int N=6;string c[N]={"Programming Fundamentals","OOP","Data Structures","Algorithms","Database Systems","Software Engineering"};
+ int a[N][N]={0};a[0][1]=1;a[0][4]=1;a[1][2]=1;a[2][3]=1;a[2][5]=1;a[4][5]=1;
+ if(cycle)a[1][0]=1; // reverse of the existing edge 0 -> 1 creates a cycle
+ int deg[N]={0};for(int i=0;i<N;i++)for(int j=0;j<N;j++)if(a[i][j])deg[j]++;
+ int q[20],f=0,r=0,out[N],k=0;for(int i=0;i<N;i++)if(!deg[i])q[r++]=i;
+ while(f<r){int u=q[f++];out[k++]=u;for(int v=0;v<N;v++)if(a[u][v]&&--deg[v]==0)q[r++]=v;}
+ cout<<(cycle?"\nTOPOLOGICAL SORT AFTER CYCLE:\n":"\nTOPOLOGICAL SORT:\n");
+ if(k<N)cout<<"Cycle detected; no valid topological order. Processed "<<k<<" of "<<N<<" vertices.\n";
+ else{cout<<"Valid order: ";for(int i=0;i<k;i++)cout<<c[out[i]]<<(i<k-1?" -> ":"\n");}
+}
+
+int main(){
+ banner();
+ string keys[10]={"Home of Ayesha Atiq","University of Haripur","DHQ Hospital Haripur","Haripur Main Bazaar","Khanpur Dam","Tarbela Dam","Haripur Public Library","Women University Swabi","Haripur Bus Stand","Khalabat Township"};
+ cout<<"\nPART 1A: HASHING WITH SEPARATE CHAINING\n";
+ Chaining ch;
+ for(int i=0;i<10;i++){int sum=0;for(char c:keys[i])sum+=(unsigned char)c;cout<<keys[i]<<" | ASCII sum="<<sum<<" | index="<<(sum+RR)%M<<"\n";ch.insert(keys[i]);}
+ cout<<"\nChaining table:\n";ch.display();
+ cout<<"Load factor before deletion = 10/"<<M<<" = "<<(10.0/M)<<"\n";
+ cout<<"Existing search ("<<keys[2]<<"): "<<(ch.search(keys[2])?"FOUND":"NOT FOUND")<<"\n";
+ cout<<"Missing search: "<<(ch.search("Unknown Place Haripur")?"FOUND":"NOT FOUND")<<"\n";
+ cout<<"Delete "<<keys[4]<<": "<<(ch.erase(keys[4])?"DELETED":"NOT FOUND")<<"\n";ch.display();
+ cout<<"Load factor after deletion = 9/"<<M<<" = "<<(9.0/M)<<"\n";
+ cout<<"\nPART 1B: LINEAR PROBING\n";LinearHash lh;for(int i=0;i<10;i++)lh.insert(keys[i]);lh.display();
+ cout<<"Chaining keeps collided keys in linked chains; linear probing checks the next available array slot.\n";
+
+ cout<<"\nPART 2: BINARY SEARCH TREE\n";int k[10];BST bst;cout<<"Generated keys: ";
+ for(int i=0;i<10;i++){k[i]=(RR+13*i)%100;cout<<k[i]<<" ";bst.insert(k[i]);}cout<<"\n";
+ bst.display();bst.traversals();bst.stats();cout<<"Search key_5 ("<<k[5]<<"): "<<(bst.search(k[5])?"FOUND":"NOT FOUND")<<"\n";
+ cout<<"Delete root key_0 ("<<k[0]<<") using inorder successor.\n";bst.remove(k[0]);bst.display();bst.traversals();
+
+ cout<<"\nPART 3: GRAPH, BFS AND DFS\n";Graph g;
+ g.setName(0,"University of Haripur");g.setName(1,"DHQ Hospital Haripur");g.setName(2,"Haripur Main Bazaar");
+ g.setName(3,"Haripur Bus Stand");g.setName(4,"Khalabat Township");g.setName(5,"Khanpur Dam");g.setName(6,"Tarbela Dam");
+ // SAMPLE km values only: replace with your own Google Maps road distances.
+ g.add(0,1,3);g.add(0,2,2);g.add(1,2,2);g.add(1,3,4);g.add(2,3,2);
+ g.add(2,4,5);g.add(3,4,3);g.add(4,5,12);g.add(5,6,15);g.add(4,6,18);
+ g.display();g.bfs(3);g.dfs(3);
+
+ cout<<"\nPART 4: DIJKSTRA USING OWN MIN-HEAP\n";dijkstra(g,3,6);
+ cout<<"\nPART 5: TOPOLOGICAL SORT AND CYCLE DETECTION\n";topo(false);topo(true);
+ cout<<"\nAssignment 4 demonstration completed.\n";
+ cout<<"IMPORTANT: Replace sample road weights with Google Maps distances and capture your own screenshots.\n";
+ return 0;
+}
